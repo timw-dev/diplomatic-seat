@@ -9,7 +9,7 @@ interface ColorEditorProps {
 
 export const DEFAULT_COLORS: ColorState = {
   hostAccent: '#CC0000',
-  guestAccent: '#1A3A6E',
+  guestAccent: '#CC0000',
   titleColor: '#CC0000',
   previewBg: '#FFFFFF',
 };
@@ -72,12 +72,12 @@ export const ColorEditor: React.FC<ColorEditorProps> = ({ colors, onUpdateColors
           <div className="flex items-center gap-2">
             <input
               type="color"
-              value={colors.guestAccent || '#1A3A6E'}
+              value={colors.guestAccent || '#CC0000'}
               onChange={(e) => handleChange('guestAccent', e.target.value)}
               className="w-8 h-8 rounded border-0 cursor-pointer bg-transparent"
             />
             <span className="font-mono text-[11px] text-gray-300 uppercase w-16 text-right">
-              {colors.guestAccent || '#1A3A6E'}
+              {colors.guestAccent || '#CC0000'}
             </span>
           </div>
         </div>

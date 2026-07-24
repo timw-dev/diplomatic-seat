@@ -277,7 +277,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               <ColorEditor
                 colors={state.colors || {
                   hostAccent: '#CC0000',
-                  guestAccent: '#1A3A6E',
+                  guestAccent: '#CC0000',
                   titleColor: '#CC0000',
                   previewBg: '#FFFFFF',
                 }}
@@ -304,11 +304,10 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         <button
           onClick={handleExportPNG}
           disabled={isExporting}
-          className={`w-full py-3 px-4 rounded-lg font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition-all ${
-            exportSuccess
+          className={`w-full py-3 px-4 rounded-lg font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition-all ${exportSuccess
               ? 'bg-emerald-600 text-white'
               : 'bg-[#CC0000] hover:bg-[#b30000] active:scale-[0.99] text-white'
-          } disabled:opacity-50 disabled:cursor-not-allowed`}
+            } disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           {isExporting ? (
             <>

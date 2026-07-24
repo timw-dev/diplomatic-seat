@@ -12,16 +12,16 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({ state, previewRef }) =
   const { header, host, guest, backdrop, footerNote, door, colors } = state;
 
   const hostAccent = colors?.hostAccent || '#CC0000';
-  const guestAccent = colors?.guestAccent || '#1A3A6E';
+  const guestAccent = colors?.guestAccent || '#CC0000';
   const titleColor = colors?.titleColor || '#CC0000';
   const previewBg = colors?.previewBg || '#FFFFFF';
 
   // Prepare ordered card lists
   const hostLeftReversed = [...host.leftSeats].reverse(); // C9, C7, C5, C3
-  const guestLeftReversed = [...guest.leftSeats].reverse(); // K5, K3
+  const guestRightReversed = [...guest.rightSeats].reverse(); // K5, K3
 
   const H_left = hostLeftReversed.length;
-  const G_left = guestLeftReversed.length;
+  const G_left = guestRightReversed.length;
   const maxLeft = Math.max(H_left, G_left);
 
   const H_right = host.rightSeats.length;
@@ -43,9 +43,9 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({ state, previewRef }) =
 
   const guestRows: ({ person: SeatPerson; isCenter: boolean } | null)[] = [
     ...Array.from({ length: maxLeft - G_left }).map(() => null),
-    ...guestLeftReversed.map((p) => ({ person: p, isCenter: false })),
+    ...guestRightReversed.map((p) => ({ person: p, isCenter: false })),
     { person: guest.center, isCenter: true },
-    ...guest.rightSeats.map((p) => ({ person: p, isCenter: false })),
+    ...guest.leftSeats.map((p) => ({ person: p, isCenter: false })),
     ...Array.from({ length: maxRight - G_right }).map(() => null),
   ];
 
@@ -148,7 +148,7 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({ state, previewRef }) =
       <div
         ref={previewRef}
         id="preview-area-canvas"
-        className="w-[960px] text-slate-900 p-8 shadow-xl rounded-md flex flex-col justify-between shrink-0 font-sans border border-slate-200 transition-colors"
+        className="w-[1100px] text-slate-900 p-8 pr-36 shadow-xl rounded-md flex flex-col justify-between shrink-0 font-sans border border-slate-200 transition-colors"
         style={{ minWidth: '960px', backgroundColor: previewBg }}
       >
         {/* A. CHART HEADER */}
@@ -182,7 +182,7 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({ state, previewRef }) =
         </div>
 
         {/* B. COLUMN HEADERS ROW */}
-        <div className="grid grid-cols-[280px_1fr_280px] gap-4 items-center mb-3">
+        <div className="grid grid-cols-[1fr_320px_1fr] gap-4 items-center mb-3">
           {/* Host Header Bar */}
           <div
             className="text-white font-bold text-xs sm:text-sm py-2 px-3 text-center rounded-sm shadow-2xs tracking-wider uppercase"
@@ -209,7 +209,7 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({ state, previewRef }) =
         </div>
 
         {/* OVERHEAD EQUIPMENT ICONS ROW ABOVE CENTER TABLE */}
-        <div className="grid grid-cols-[280px_1fr_280px] gap-4 items-center mb-2">
+        <div className="grid grid-cols-[1fr_320px_1fr] gap-4 items-center mb-2">
           <div />
           <div className="w-full flex items-center justify-around py-1.5 px-4 bg-slate-100/90 border border-slate-300 rounded-lg shadow-2xs text-slate-700">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
@@ -230,16 +230,16 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({ state, previewRef }) =
 
         {/* C. MAIN AREA (3 Columns + Door) */}
         <div
-          className="relative grid grid-cols-[280px_1fr_280px] gap-4 items-start mb-6"
+          className="relative grid grid-cols-[1fr_320px_1fr] gap-4 items-start mb-6"
           style={{ minHeight: `${mainContainerHeight}px` }}
         >
           {/* RED DASHED MAIN AXIS LINE (C1 ↔ K1) */}
           <div
             className="absolute left-[280px] right-[280px] border-t-2 border-dashed pointer-events-none z-10 flex items-center justify-between"
-            style={{ top: `${axisY}px`, borderColor: hostAccent }}
+            style={{ top: `${axisY - 1}px`, borderColor: hostAccent }}
           >
-            <div className="w-2.5 h-2.5 rounded-full -ml-1 shadow-2xs" style={{ backgroundColor: hostAccent }} />
-            <div className="w-2.5 h-2.5 rounded-full -mr-1 shadow-2xs" style={{ backgroundColor: guestAccent }} />
+            {/* <div className="w-2.5 h-2.5 rounded-full -ml-1 shadow-2xs" style={{ backgroundColor: hostAccent }} />
+            <div className="w-2.5 h-2.5 rounded-full -mr-1 shadow-2xs" style={{ backgroundColor: guestAccent }} /> */}
           </div>
 
           {/* C1. HOST COLUMN (LEFT) */}
@@ -270,7 +270,7 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({ state, previewRef }) =
 
                   {/* NAME CARD */}
                   <div
-                    className={`w-[200px] h-full px-3 py-1.5 bg-white border rounded-sm flex flex-col justify-center transition-colors shadow-2xs`}
+                    className={`w-[200px] flex-1 h-full px-3 py-1.5 bg-white border rounded-sm flex flex-col justify-center transition-colors shadow-2xs`}
                     style={{
                       borderColor: isCenter ? hostAccent : `${hostAccent}99`,
                       borderWidth: isCenter ? '2px' : '1px',
@@ -349,7 +349,7 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({ state, previewRef }) =
 
                     {/* NAME CARD */}
                     <div
-                      className={`w-[200px] h-full px-3 py-1.5 bg-white border rounded-sm flex flex-col justify-center transition-colors shadow-2xs`}
+                      className={`w-[200px] flex-1 h-full px-3 py-1.5 bg-white border rounded-sm flex flex-col justify-center transition-colors shadow-2xs`}
                       style={{
                         borderColor: isCenter ? guestAccent : `${guestAccent}99`,
                         borderWidth: isCenter ? '2px' : '1px',
