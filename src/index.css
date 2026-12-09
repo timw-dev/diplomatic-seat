@@ -24,3 +24,27 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 6mm;
+  }
+
+  [data-testid="control-sidebar"],
+  [data-testid="sidebar-resizer"],
+  [data-testid="sidebar-toggle"],
+  [data-testid="zoom-controls"] {
+    display: none !important;
+  }
+
+  [data-testid="preview-viewport"] {
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  [data-testid="preview-transform-wrapper"] {
+    transform: none !important;
+  }
+}

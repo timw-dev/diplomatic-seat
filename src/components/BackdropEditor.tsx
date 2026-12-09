@@ -5,11 +5,15 @@ import { Layout, Upload, Flower2, Armchair, Projector, Image } from 'lucide-reac
 interface BackdropEditorProps {
   backdrop: BackdropState;
   onUpdateBackdrop: (updatedBackdrop: BackdropState) => void;
+  showSeatChairs?: boolean;
+  onToggleSeatChairs?: (show: boolean) => void;
 }
 
 export const BackdropEditor: React.FC<BackdropEditorProps> = ({
   backdrop,
   onUpdateBackdrop,
+  showSeatChairs = false,
+  onToggleSeatChairs,
 }) => {
   const handleTypeChange = (type: BackdropType) => {
     onUpdateBackdrop({ ...backdrop, type });
@@ -178,6 +182,34 @@ export const BackdropEditor: React.FC<BackdropEditorProps> = ({
                 </button>
               </div>
             )}
+          </div>
+        )}
+        {/* Toggle Seat Chair Icons beside Nameplates */}
+        {onToggleSeatChairs && (
+          <div className="pt-2 border-t border-[#2d2f33]">
+            <label className="flex items-center justify-between gap-3 bg-[#242629] hover:bg-[#2a2d32] border border-[#3f4144] rounded-md px-3 py-2 cursor-pointer transition-colors">
+              <div className="flex items-center gap-2 min-w-0">
+                <Armchair className="w-4 h-4 text-amber-400 shrink-0" />
+                <div>
+                  <div className="font-bold text-xs text-white">
+                    Hiển thị icon ghế cạnh thẻ tên
+                  </div>
+                  <div className="text-[10px] text-[#8e9299]">
+                    Tắt để thẻ tên rộng rãi hơn
+                  </div>
+                </div>
+              </div>
+              <span className="relative inline-flex items-center shrink-0">
+                <input
+                  type="checkbox"
+                  data-testid="toggle-show-seat-chairs"
+                  checked={showSeatChairs}
+                  onChange={(e) => onToggleSeatChairs(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <span className="w-9 h-5 bg-[#1a1c1e] border border-[#3f4144] rounded-full peer-checked:bg-[#CC0000] peer-checked:border-[#CC0000] transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4" />
+              </span>
+            </label>
           </div>
         )}
       </div>

@@ -34,7 +34,7 @@ export const HeaderEditor: React.FC<HeaderEditorProps> = ({
             value={header.line1}
             onChange={(e) => onUpdateHeader('line1', e.target.value)}
             className="w-full bg-[#242629] border border-[#3f4144] rounded p-2 text-xs text-white focus:outline-none focus:border-[#CC0000] font-bold"
-            placeholder="SƠ ĐỒ CHỖ NGỒI DỰ KIẾN"
+            placeholder="VD: SƠ ĐỒ CHỖ NGỒI DỰ KIẾN"
           />
         </div>
 
@@ -45,7 +45,7 @@ export const HeaderEditor: React.FC<HeaderEditorProps> = ({
             value={header.line2}
             onChange={(e) => onUpdateHeader('line2', e.target.value)}
             className="w-full bg-[#242629] border border-[#3f4144] rounded p-2 text-xs text-white focus:outline-none focus:border-[#CC0000]"
-            placeholder="ĐOÀN QUALCOMM LÀM VIỆC VỚI VIETTEL IDC"
+            placeholder="VD: ĐOÀN ĐỐI TÁC LÀM VIỆC VỚI ĐƠN VỊ CHỦ TRÌ"
           />
         </div>
 
@@ -56,7 +56,7 @@ export const HeaderEditor: React.FC<HeaderEditorProps> = ({
             value={header.line3}
             onChange={(e) => onUpdateHeader('line3', e.target.value)}
             className="w-full bg-[#242629] border border-[#3f4144] rounded p-2 text-xs text-white focus:outline-none focus:border-[#CC0000]"
-            placeholder="Sáng 27/7 • Phòng Metaverse • Cửa vào bên phải"
+            placeholder="VD: Sáng 15/08 • Phòng họp A • Cửa vào bên phải"
           />
         </div>
 
@@ -67,7 +67,7 @@ export const HeaderEditor: React.FC<HeaderEditorProps> = ({
             value={header.line4}
             onChange={(e) => onUpdateHeader('line4', e.target.value)}
             className="w-full bg-[#242629] border border-[#3f4144] rounded p-2 text-xs text-white focus:outline-none focus:border-[#CC0000]"
-            placeholder="Bản dự kiến – thành phần dự kiến"
+            placeholder="VD: Bản dự kiến – thành phần dự kiến"
           />
         </div>
 
@@ -78,7 +78,7 @@ export const HeaderEditor: React.FC<HeaderEditorProps> = ({
             value={footerNote}
             onChange={(e) => onUpdateFooterNote(e.target.value)}
             className="w-full bg-[#242629] border border-[#3f4144] rounded p-2 text-xs text-white focus:outline-none focus:border-[#CC0000] resize-none"
-            placeholder="Nguyên tắc xếp chỗ: C1 ↔ K1 là trục chính..."
+            placeholder="VD: Nguyên tắc xếp chỗ: C1 ↔ K1 là trục chính..."
           />
         </div>
 
@@ -92,7 +92,7 @@ export const HeaderEditor: React.FC<HeaderEditorProps> = ({
             value={door.label}
             onChange={(e) => onUpdateDoor(e.target.value)}
             className="w-full bg-[#242629] border border-[#3f4144] rounded p-2 text-xs text-white focus:outline-none focus:border-[#CC0000]"
-            placeholder="CỬA VÀO"
+            placeholder="VD: CỬA VÀO"
           />
         </div>
       </div>

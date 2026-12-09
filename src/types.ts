@@ -5,6 +5,9 @@ export interface SeatPerson {
 }
 
 export type BackdropType = 'flower' | 'table' | 'projector' | 'custom';
+export type LayoutDensity = 'comfortable' | 'compact';
+export type SeatAlignment = 'center' | 'top';
+export type SeatDragMode = 'swap' | 'shift';
 
 export interface HeaderState {
   line1: string;
@@ -46,4 +49,7 @@ export interface AppState {
   colors: ColorState;
   footerNote: string;
   door: DoorState;
+  showSeatChairs?: boolean;
+  density?: LayoutDensity;
+  seatAlignment?: SeatAlignment;
 }
