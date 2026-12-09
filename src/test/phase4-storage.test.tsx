@@ -178,16 +178,29 @@ describe('Phase 4: JSON Snapshot Validation & Helpers', () => {
     }
   });
 
-  it('Snapshot naming and JSON export helpers generate safe filenames and trigger download', () => {
+  it('Snapshot naming and JSON export helpers prioritize header.line2, fallback to header.line1, and trigger download', () => {
     const sample = createSampleState();
     const fixedDate = new Date(2026, 11, 9, 14, 5); // 2026-12-09 14:05
 
+    // Prioritizes header.line2 ('VIỆT NAM - NHẬT BẢN')
     expect(buildDefaultSnapshotName(sample, fixedDate)).toBe(
-      'HỘI ĐÀM SONG PHƯƠNG (09/12/2026)'.replace('09/12/2026', '14:05 09/12/2026')
+      'VIỆT NAM - NHẬT BẢN (14:05 09/12/2026)'
+    );
+    expect(buildJsonFilename(sample, fixedDate)).toBe(
+      'viet-nam-nhat-ban-20261209-1405.json'
     );
 
-    const filename = buildJsonFilename(sample, fixedDate);
-    expect(filename).toBe('hoi-dam-song-phuong-20261209-1405.json');
+    // Falls back to header.line1 when header.line2 is blank
+    const fallbackState: AppState = {
+      ...sample,
+      header: { ...sample.header, line2: '   ' },
+    };
+    expect(buildDefaultSnapshotName(fallbackState, fixedDate)).toBe(
+      'HỘI ĐÀM SONG PHƯƠNG (14:05 09/12/2026)'
+    );
+    expect(buildJsonFilename(fallbackState, fixedDate)).toBe(
+      'hoi-dam-song-phuong-20261209-1405.json'
+    );
 
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     const downloadedName = triggerJsonDownload(sample, 'custom-export.json');

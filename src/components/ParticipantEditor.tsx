@@ -679,11 +679,13 @@ export const ParticipantEditor: React.FC<ParticipantEditorProps> = ({
     <div
       data-testid={`editor-insert-line-${groupKey}-${slotKey}`}
       data-position={position}
-      className="flex items-center gap-1.5 py-0.5 px-1 transition-all duration-150 pointer-events-none"
+      className={`absolute left-1 right-1 z-20 flex items-center gap-1.5 pointer-events-none transition-opacity duration-150 ${
+        position === 'before' ? '-top-2.5' : '-bottom-2.5'
+      }`}
     >
       <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 shadow-[0_0_6px_rgba(52,211,153,0.9)]" />
       <div className="h-0.5 bg-emerald-400 flex-1 rounded-full shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
-      <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/60 text-emerald-300 text-[10px] font-bold shrink-0">
+      <span className="px-1.5 py-0.5 rounded bg-emerald-500/90 border border-emerald-300 text-slate-950 text-[10px] font-extrabold shrink-0 shadow-sm">
         Chèn vào vị trí #{priorityPosition}
       </span>
     </div>
@@ -874,7 +876,7 @@ export const ParticipantEditor: React.FC<ParticipantEditorProps> = ({
                     : 'bg-slate-700/40 text-slate-300 border-slate-600/50';
 
                 return (
-                  <React.Fragment key={`${groupKey}-${slotKey}`}>
+                  <div key={`${groupKey}-${slotKey}`} className="relative">
                     {feedback.insertPosition === 'before' &&
                       renderInsertionLine(
                         slotKey,
@@ -1022,7 +1024,7 @@ export const ParticipantEditor: React.FC<ParticipantEditorProps> = ({
                         'after',
                         feedback.priorityPosition
                       )}
-                  </React.Fragment>
+                  </div>
                 );
               })}
 
@@ -1052,12 +1054,13 @@ export const ParticipantEditor: React.FC<ParticipantEditorProps> = ({
               className="space-y-3"
             >
               {/* Center Leader (Trưởng đoàn - C1/K1) */}
-              {centerFeedback.insertPosition === 'before' &&
-                renderInsertionLine(
-                  'center',
-                  'before',
-                  centerFeedback.priorityPosition
-                )}
+              <div className="relative">
+                {centerFeedback.insertPosition === 'before' &&
+                  renderInsertionLine(
+                    'center',
+                    'before',
+                    centerFeedback.priorityPosition
+                  )}
 
               <div
                 data-testid={`editor-seat-row-${groupKey}-center`}
@@ -1130,6 +1133,7 @@ export const ParticipantEditor: React.FC<ParticipantEditorProps> = ({
                   'after',
                   centerFeedback.priorityPosition
                 )}
+              </div>
 
               {/* Left Seats (Odd numbers: C3, C5, C7...) */}
               <div className="space-y-2 pt-1">
@@ -1158,7 +1162,7 @@ export const ParticipantEditor: React.FC<ParticipantEditorProps> = ({
                     const slotKey = `left-${idx}`;
                     const feedback = getDropFeedback(seatRef);
                     return (
-                      <React.Fragment key={idx}>
+                      <div key={idx} className="relative">
                         {feedback.insertPosition === 'before' &&
                           renderInsertionLine(
                             slotKey,
@@ -1260,7 +1264,7 @@ export const ParticipantEditor: React.FC<ParticipantEditorProps> = ({
                             'after',
                             feedback.priorityPosition
                           )}
-                      </React.Fragment>
+                      </div>
                     );
                   })}
                   {group.leftSeats.length === 0 && (
@@ -1298,7 +1302,7 @@ export const ParticipantEditor: React.FC<ParticipantEditorProps> = ({
                     const slotKey = `right-${idx}`;
                     const feedback = getDropFeedback(seatRef);
                     return (
-                      <React.Fragment key={idx}>
+                      <div key={idx} className="relative">
                         {feedback.insertPosition === 'before' &&
                           renderInsertionLine(
                             slotKey,
@@ -1400,7 +1404,7 @@ export const ParticipantEditor: React.FC<ParticipantEditorProps> = ({
                             'after',
                             feedback.priorityPosition
                           )}
-                      </React.Fragment>
+                      </div>
                     );
                   })}
                   {group.rightSeats.length === 0 && (

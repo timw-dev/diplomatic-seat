@@ -10,12 +10,38 @@ import {
   extractDepartmentFromColumnLabel,
   extractUniqueDepartments,
   isIndexedDbAvailable,
+  listSnapshots,
+  saveSnapshot,
   updateMember,
 } from '../db/seatingDb';
+import {
+  buildDefaultSnapshotName,
+  buildExportFilename,
+  getPreferredChartTitle,
+} from '../utils/jsonSnapshot';
+import { downloadChartPng, exportChartPdf } from '../utils/exportChart';
 import { PreviewArea } from '../components/PreviewArea';
 import { DirectoryManagerModal } from '../components/DirectoryManagerModal';
 import { ParticipantEditor } from '../components/ParticipantEditor';
 import { ControlPanel } from '../components/ControlPanel';
+
+vi.mock('../db/seatingDb', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../db/seatingDb')>();
+  return {
+    ...actual,
+    saveSnapshot: vi.fn(actual.saveSnapshot),
+    listSnapshots: vi.fn(actual.listSnapshots),
+  };
+});
+
+vi.mock('../utils/exportChart', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../utils/exportChart')>();
+  return {
+    ...actual,
+    downloadChartPng: vi.fn().mockResolvedValue('data:image/png;base64,MOCK_PNG'),
+    exportChartPdf: vi.fn().mockResolvedValue(undefined),
+  };
+});
 
 function createInMemoryMembersDb(
   seed: DirectoryMember[] = []
@@ -540,5 +566,189 @@ describe('Phase 6 (Part 2 & 3): ControlPanel Top JSON Toolbar, Compact Footer & 
     fireEvent.click(screen.getByTestId('tab-participants'));
     fireEvent.click(screen.getByTestId('open-directory-manager-btn'));
     expect(screen.getByTestId('directory-manager-modal')).toBeInTheDocument();
+  });
+});
+
+describe('Phase 6 (Quick Save & Smart Naming): Helpers, Modal & Exports', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('buildDefaultSnapshotName and buildExportFilename prioritize header.line2 and fallback to header.line1 or default', () => {
+    const fixedDate = new Date(2026, 11, 9, 8, 7); // 2026-12-09 08:07
+
+    const stateWithLine2: AppState = {
+      ...INITIAL_STATE,
+      header: {
+        ...INITIAL_STATE.header,
+        line1: 'CHƯƠNG TRÌNH LÀM VIỆC',
+        line2: '  Hội nghị Đối tác Chiến lược Việt - Đức  ',
+      },
+    };
+    expect(getPreferredChartTitle(stateWithLine2)).toBe(
+      'Hội nghị Đối tác Chiến lược Việt - Đức'
+    );
+    expect(buildDefaultSnapshotName(stateWithLine2, fixedDate)).toBe(
+      'Hội nghị Đối tác Chiến lược Việt - Đức (08:07 09/12/2026)'
+    );
+    expect(buildExportFilename(stateWithLine2, 'png', fixedDate)).toBe(
+      'hoi-nghi-doi-tac-chien-luoc-viet-duc-20261209-0807.png'
+    );
+    expect(buildExportFilename(stateWithLine2, 'json', fixedDate)).toBe(
+      'hoi-nghi-doi-tac-chien-luoc-viet-duc-20261209-0807.json'
+    );
+    expect(buildExportFilename(stateWithLine2, 'pdf', fixedDate)).toBe(
+      'hoi-nghi-doi-tac-chien-luoc-viet-duc-20261209-0807.pdf'
+    );
+
+    // Fallback to header.line1 when header.line2 is blank
+    const stateFallbackLine1: AppState = {
+      ...INITIAL_STATE,
+      header: {
+        ...INITIAL_STATE.header,
+        line1: 'Đón tiếp Đoàn Đại biểu Cấp cao',
+        line2: '   ',
+      },
+    };
+    expect(getPreferredChartTitle(stateFallbackLine1)).toBe('Đón tiếp Đoàn Đại biểu Cấp cao');
+    expect(buildDefaultSnapshotName(stateFallbackLine1, fixedDate)).toBe(
+      'Đón tiếp Đoàn Đại biểu Cấp cao (08:07 09/12/2026)'
+    );
+    expect(buildExportFilename(stateFallbackLine1, 'png', fixedDate)).toBe(
+      'don-tiep-doan-dai-bieu-cap-cao-20261209-0807.png'
+    );
+
+    // Truncates slug to <= 50 chars and falls back to Sơ đồ chỗ ngồi when both lines empty
+    const longTitleState: AppState = {
+      ...INITIAL_STATE,
+      header: {
+        ...INITIAL_STATE.header,
+        line1: '',
+        line2: 'Đoàn đại biểu cấp cao hợp tác kinh tế thương mại quốc tế song phương năm 2026',
+      },
+    };
+    const longFilename = buildExportFilename(longTitleState, 'png', fixedDate);
+    const slugPart = longFilename.replace('-20261209-0807.png', '');
+    expect(slugPart.length).toBeLessThanOrEqual(50);
+    expect(slugPart.endsWith('-')).toBe(false);
+
+    const emptyState: AppState = {
+      ...INITIAL_STATE,
+      header: { ...INITIAL_STATE.header, line1: '  ', line2: '' },
+    };
+    expect(getPreferredChartTitle(emptyState)).toBe('Sơ đồ chỗ ngồi');
+    expect(buildDefaultSnapshotName(emptyState, fixedDate)).toBe(
+      'Sơ đồ chỗ ngồi (08:07 09/12/2026)'
+    );
+    expect(buildExportFilename(emptyState, 'json', fixedDate)).toBe(
+      'so-do-cho-ngoi-20261209-0807.json'
+    );
+  });
+
+  it('opens quick-save-modal on footer-save-snapshot-btn with prefilled focused input, allows editing/Enter/button save, and passes smart filenames to PNG/PDF exports', async () => {
+    const mockedSaveSnapshot = vi.mocked(saveSnapshot);
+    const mockedListSnapshots = vi.mocked(listSnapshots);
+    mockedSaveSnapshot.mockImplementation(async (name, st) => ({
+      id: 101,
+      name,
+      state: st,
+      createdAt: 1700000000000,
+      updatedAt: 1700000000000,
+    }));
+    mockedListSnapshots.mockResolvedValue([]);
+
+    const TestHost = () => {
+      const [appState, setAppState] = useState<AppState>(() => ({
+        ...INITIAL_STATE,
+        header: {
+          ...INITIAL_STATE.header,
+          line1: 'CHƯƠNG TRÌNH HỘI ĐÀM',
+          line2: 'Đoàn Bộ Ngoại giao Lào',
+        },
+      }));
+      const previewRef = useRef<HTMLDivElement | null>(null);
+      return (
+        <div>
+          <ControlPanel
+            state={appState}
+            setState={setAppState}
+            previewRef={previewRef}
+          />
+          <div ref={previewRef} data-testid="smart-export-preview" />
+        </div>
+      );
+    };
+
+    render(<TestHost />);
+
+    // 1. Clicking footer-save-snapshot-btn opens quick-save-modal instead of saving immediately
+    fireEvent.click(screen.getByTestId('footer-save-snapshot-btn'));
+    expect(mockedSaveSnapshot).not.toHaveBeenCalled();
+
+    const modal = screen.getByTestId('quick-save-modal');
+    expect(modal).toBeInTheDocument();
+
+    const nameInput = screen.getByTestId('quick-save-name-input') as HTMLInputElement;
+    expect(nameInput).toHaveFocus();
+    expect(nameInput.value).toMatch(/^Đoàn Bộ Ngoại giao Lào \(\d{2}:\d{2} \d{2}\/\d{2}\/\d{4}\)$/);
+
+    // 2. Clicking Cancel closes modal without saving
+    fireEvent.click(screen.getByTestId('quick-save-cancel-btn'));
+    expect(screen.queryByTestId('quick-save-modal')).not.toBeInTheDocument();
+    expect(mockedSaveSnapshot).not.toHaveBeenCalled();
+
+    // 3. Re-open, edit name, and save via confirm button
+    fireEvent.click(screen.getByTestId('footer-save-snapshot-btn'));
+    const inputAgain = screen.getByTestId('quick-save-name-input') as HTMLInputElement;
+    fireEvent.change(inputAgain, { target: { value: 'Bản lưu Cuộc họp Lào - Việt (Chính thức)' } });
+    fireEvent.click(screen.getByTestId('quick-save-confirm-btn'));
+
+    await waitFor(() => {
+      expect(mockedSaveSnapshot).toHaveBeenCalledTimes(1);
+      expect(mockedSaveSnapshot).toHaveBeenCalledWith(
+        'Bản lưu Cuộc họp Lào - Việt (Chính thức)',
+        expect.objectContaining({
+          header: expect.objectContaining({ line2: 'Đoàn Bộ Ngoại giao Lào' }),
+        })
+      );
+      expect(screen.queryByTestId('quick-save-modal')).not.toBeInTheDocument();
+    });
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Đã lưu bản lưu "Bản lưu Cuộc họp Lào - Việt (Chính thức)".'
+    );
+
+    // 4. Re-open and submit with Enter (form submit) using prefilled suggested name
+    fireEvent.click(screen.getByTestId('footer-save-snapshot-btn'));
+    const inputThird = screen.getByTestId('quick-save-name-input') as HTMLInputElement;
+    const suggestedValue = inputThird.value;
+    fireEvent.submit(inputThird.closest('form') as HTMLFormElement);
+
+    await waitFor(() => {
+      expect(mockedSaveSnapshot).toHaveBeenCalledTimes(2);
+      expect(mockedSaveSnapshot).toHaveBeenLastCalledWith(suggestedValue, expect.any(Object));
+      expect(screen.queryByTestId('quick-save-modal')).not.toBeInTheDocument();
+    });
+
+    // 5. PNG & PDF export pass smart filename & title prioritizing header.line2
+    fireEvent.click(screen.getByTestId('export-png-btn'));
+    await waitFor(() => {
+      expect(downloadChartPng).toHaveBeenCalledWith(
+        expect.any(HTMLElement),
+        expect.objectContaining({
+          filename: expect.stringMatching(/^doan-bo-ngoai-giao-lao-\d{8}-\d{4}\.png$/),
+        })
+      );
+    });
+
+    fireEvent.click(screen.getByTestId('export-pdf-btn'));
+    await waitFor(() => {
+      expect(exportChartPdf).toHaveBeenCalledWith(
+        expect.any(HTMLElement),
+        expect.objectContaining({
+          title: expect.stringMatching(/^Đoàn Bộ Ngoại giao Lào \(\d{2}:\d{2} \d{2}\/\d{2}\/\d{4}\)$/),
+        })
+      );
+    });
   });
 });

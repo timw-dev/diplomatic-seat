@@ -363,8 +363,16 @@ export function serializeSnapshotJson(state: AppState): string {
   return JSON.stringify(state, null, 2);
 }
 
+export function getPreferredChartTitle(state: AppState): string {
+  return (
+    state.header.line2.trim() ||
+    state.header.line1.trim() ||
+    'Sơ đồ chỗ ngồi'
+  );
+}
+
 export function buildDefaultSnapshotName(state: AppState, now: Date = new Date()): string {
-  const title = state.header.line1.trim() || 'Sơ đồ chỗ ngồi';
+  const title = getPreferredChartTitle(state);
   const pad = (n: number) => String(n).padStart(2, '0');
   const stamp = `${pad(now.getHours())}:${pad(now.getMinutes())} ${pad(now.getDate())}/${pad(
     now.getMonth() + 1
@@ -372,12 +380,16 @@ export function buildDefaultSnapshotName(state: AppState, now: Date = new Date()
   return `${title} (${stamp})`;
 }
 
-export function buildJsonFilename(state: AppState, now: Date = new Date()): string {
+export function buildExportFilename(
+  state: AppState,
+  extension: 'json' | 'png' | 'pdf',
+  now: Date = new Date()
+): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   const datePart = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(
     now.getHours()
   )}${pad(now.getMinutes())}`;
-  const rawSlug = (state.header.line1 || 'so-do-cho-ngoi')
+  const rawSlug = getPreferredChartTitle(state)
     .replace(/đ/g, 'd')
     .replace(/Đ/g, 'D')
     .normalize('NFD')
@@ -385,8 +397,13 @@ export function buildJsonFilename(state: AppState, now: Date = new Date()): stri
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
-  return `${rawSlug || 'so-do-cho-ngoi'}-${datePart}.json`;
+    .slice(0, 50)
+    .replace(/-+$/g, '');
+  return `${rawSlug || 'so-do-cho-ngoi'}-${datePart}.${extension}`;
+}
+
+export function buildJsonFilename(state: AppState, now: Date = new Date()): string {
+  return buildExportFilename(state, 'json', now);
 }
 
 export function triggerJsonDownload(state: AppState, customFilename?: string): string {

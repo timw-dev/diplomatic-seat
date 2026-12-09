@@ -37,6 +37,7 @@ import {
 } from '../db/seatingDb';
 import {
   buildDefaultSnapshotName,
+  buildExportFilename,
   parseAndValidateSnapshotJson,
   serializeSnapshotJson,
   triggerJsonDownload,
@@ -67,6 +68,7 @@ import {
   BookUser,
   Upload,
   Sparkles,
+  X,
 } from 'lucide-react';
 
 export const CANVAS_WIDTH_STORAGE_KEY = 'diplomatic-seat:canvas-width';
@@ -129,6 +131,10 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   const [activeTab, setActiveTab] = useState<ControlTab>('participants');
   const [isQuickPasteOpen, setIsQuickPasteOpen] = useState<boolean>(false);
   const [isDirectoryModalOpen, setIsDirectoryModalOpen] = useState<boolean>(false);
+  const [isQuickSaveOpen, setIsQuickSaveOpen] = useState<boolean>(false);
+  const [quickSaveName, setQuickSaveName] = useState<string>('');
+  const [isQuickSaving, setIsQuickSaving] = useState<boolean>(false);
+  const quickSaveInputRef = useRef<HTMLInputElement | null>(null);
   const [internalDragMode, setInternalDragMode] = useState<SeatDragMode>('swap');
   const [internalCanvasWidth, setInternalCanvasWidth] = useState<number>(readStoredCanvasWidth);
 
@@ -191,6 +197,21 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   useEffect(() => {
     void refreshLibrary();
   }, [refreshLibrary]);
+
+  useEffect(() => {
+    if (!isQuickSaveOpen) return;
+    if (quickSaveInputRef.current) {
+      quickSaveInputRef.current.focus();
+      quickSaveInputRef.current.select();
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isQuickSaving) {
+        setIsQuickSaveOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isQuickSaveOpen, isQuickSaving]);
 
   // Handlers
   const handleUpdateHeader = (field: keyof HeaderState, value: string) => {
@@ -363,6 +384,23 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     }
   };
 
+  const handleOpenQuickSave = () => {
+    setQuickSaveName(buildDefaultSnapshotName(state));
+    setIsQuickSaveOpen(true);
+  };
+
+  const handleConfirmQuickSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isQuickSaving) return;
+    setIsQuickSaving(true);
+    try {
+      await handleSaveSnapshot(quickSaveName);
+      setIsQuickSaveOpen(false);
+    } finally {
+      setIsQuickSaving(false);
+    }
+  };
+
   const handleLoadSnapshot = (snapshot: SeatingSnapshot) => {
     const cloned = JSON.parse(JSON.stringify(snapshot.state)) as AppState;
     lastCleanStateRef.current = serializeSnapshotJson(cloned);
@@ -431,7 +469,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       await downloadChartPng(previewRef.current, {
         pixelRatio: exportScale,
         backgroundColor: state.colors?.previewBg || '#FFFFFF',
-        filename: 'so-do-cho-ngoi.png',
+        filename: buildExportFilename(state, 'png'),
       });
 
       setExportSuccess(true);
@@ -452,7 +490,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       await exportChartPdf(previewRef.current, {
         pixelRatio: exportScale,
         backgroundColor: state.colors?.previewBg || '#FFFFFF',
-        title: state.header.line1 || 'Sơ đồ chỗ ngồi',
+        title: buildDefaultSnapshotName(state),
       });
     } catch (err) {
       console.error('Lỗi khi xuất PDF / In:', err);
@@ -928,7 +966,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           <button
             type="button"
             data-testid="footer-save-snapshot-btn"
-            onClick={() => void handleSaveSnapshot()}
+            onClick={handleOpenQuickSave}
             className="flex items-center justify-center gap-1 py-2 px-2.5 rounded-lg bg-[#1a1c1e] hover:bg-[#2a2d32] border border-[#3f4144] text-[11px] font-semibold text-slate-200 transition-colors cursor-pointer shrink-0"
             title="Lưu nhanh trạng thái hiện tại vào trình duyệt"
           >
@@ -999,6 +1037,93 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         onMembersChange={setMembers}
         onApplyToGroup={handleApplyDirectoryToGroup}
       />
+
+      {/* Quick Save Snapshot Modal */}
+      {isQuickSaveOpen && (
+        <div
+          data-testid="quick-save-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="quick-save-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isQuickSaving) {
+              setIsQuickSaveOpen(false);
+            }
+          }}
+        >
+          <form
+            onSubmit={handleConfirmQuickSave}
+            className="w-full max-w-md bg-[#1a1c1e] border border-[#3f4144] rounded-xl shadow-2xl overflow-hidden text-slate-100"
+          >
+            <div className="px-4 py-3 bg-[#242629] border-b border-[#2d2f33] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                  <BookmarkPlus className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 id="quick-save-modal-title" className="text-sm font-bold text-white">
+                    Lưu bản lưu nhanh
+                  </h3>
+                  <p className="text-[11px] text-[#8e9299]">
+                    Kiểm tra hoặc đổi tên bản lưu trước khi lưu
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsQuickSaveOpen(false)}
+                disabled={isQuickSaving}
+                aria-label="Đóng hộp thoại lưu bản lưu"
+                className="p-1.5 rounded-lg text-[#8e9299] hover:text-white hover:bg-[#2f3237] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-2">
+              <label
+                htmlFor="quick-save-name-input"
+                className="block text-[10px] uppercase font-bold tracking-wider text-[#8e9299]"
+              >
+                Tên bản lưu
+              </label>
+              <input
+                id="quick-save-name-input"
+                ref={quickSaveInputRef}
+                type="text"
+                data-testid="quick-save-name-input"
+                value={quickSaveName}
+                onChange={(e) => setQuickSaveName(e.target.value)}
+                disabled={isQuickSaving}
+                placeholder="Nhập tên bản lưu..."
+                className="w-full bg-[#242629] border border-[#3f4144] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#CC0000]"
+              />
+            </div>
+
+            <div className="px-4 py-3 bg-[#242629] border-t border-[#2d2f33] flex items-center justify-end gap-2">
+              <button
+                type="button"
+                data-testid="quick-save-cancel-btn"
+                onClick={() => setIsQuickSaveOpen(false)}
+                disabled={isQuickSaving}
+                className="px-3 py-1.5 rounded-lg bg-[#1a1c1e] hover:bg-[#2a2d32] border border-[#3f4144] text-xs font-semibold text-slate-300 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                data-testid="quick-save-confirm-btn"
+                disabled={isQuickSaving}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#CC0000] hover:bg-[#b30000] text-xs font-bold text-white shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <BookmarkPlus className="w-3.5 h-3.5" />
+                <span>{isQuickSaving ? 'Đang lưu...' : 'Lưu bản lưu'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
