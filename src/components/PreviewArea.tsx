@@ -428,7 +428,7 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({
         <div
           className={`flex-1 min-w-0 h-full ${
             isCompact ? 'px-2.5 py-1' : 'px-3 py-1.5'
-          } border rounded-md flex flex-col justify-center transition-colors shadow-2xs relative overflow-hidden ${
+          } border rounded-md flex flex-col justify-center transition-all duration-150 shadow-2xs relative overflow-hidden ${
             isDropTargetThis ? 'ring-2 ring-amber-400 border-amber-500 bg-amber-50/70' : ''
           }`}
           style={
@@ -441,6 +441,16 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({
                 }
           }
         >
+          {isDropTargetThis && (
+            <span
+              data-testid={`drop-action-badge-${seatRef.group}-${seatRef.slot}-${seatRef.index ?? 'center'}`}
+              className={`pointer-events-none absolute top-1 ${
+                isHost ? 'right-1.5' : 'left-1.5'
+              } z-10 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold leading-none shadow-xs transition-all duration-150`}
+            >
+              {dragMode === 'shift' ? 'Chèn vào đây' : 'Hoán đổi'}
+            </span>
+          )}
           {/* Subtle side desk accent stripe */}
           <span
             aria-hidden="true"
@@ -519,7 +529,7 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({
   const renderBackdropContent = () => {
     switch (backdrop.type) {
       case 'flower': {
-        const count = Math.max(1, Math.min(9, backdrop.flowerCount || 3));
+        const count = Math.max(1, Math.min(18, Math.floor(backdrop.flowerCount || 3)));
         const items = Array.from({ length: count });
 
         if (count <= 3) {
@@ -535,7 +545,10 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({
 
         if (count === 4) {
           return (
-            <div className="grid grid-cols-2 gap-4 items-center justify-items-center w-full max-w-[200px] py-4">
+            <div
+              data-testid="backdrop-flower-grid"
+              className="grid grid-cols-2 grid-rows-2 w-full h-full place-items-center p-5 gap-3"
+            >
               {items.map((_, i) => (
                 <FlowerIcon key={i} size={46} />
               ))}
@@ -543,9 +556,12 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({
           );
         }
 
-        if (count <= 6) {
+        if (count === 5 || count === 6) {
           return (
-            <div className="grid grid-cols-2 gap-3 items-center justify-items-center w-full max-w-[200px] py-4">
+            <div
+              data-testid="backdrop-flower-grid"
+              className="grid grid-cols-2 grid-rows-3 w-full h-full place-items-center p-4 gap-3"
+            >
               {items.map((_, i) => (
                 <FlowerIcon key={i} size={40} />
               ))}
@@ -553,10 +569,26 @@ export const PreviewArea: React.FC<PreviewAreaProps> = ({
           );
         }
 
+        if (count <= 9) {
+          return (
+            <div
+              data-testid="backdrop-flower-grid"
+              className="grid grid-cols-3 grid-rows-3 w-full h-full place-items-center p-4 gap-2"
+            >
+              {items.map((_, i) => (
+                <FlowerIcon key={i} size={34} />
+              ))}
+            </div>
+          );
+        }
+
         return (
-          <div className="grid grid-cols-3 gap-2 items-center justify-items-center w-full max-w-[220px] py-3">
+          <div
+            data-testid="backdrop-flower-grid"
+            className="grid grid-cols-3 auto-rows-fr w-full h-full place-items-center p-3 gap-2"
+          >
             {items.map((_, i) => (
-              <FlowerIcon key={i} size={34} />
+              <FlowerIcon key={i} size={30} />
             ))}
           </div>
         );

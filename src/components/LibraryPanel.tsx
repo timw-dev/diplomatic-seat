@@ -35,6 +35,7 @@ interface LibraryPanelProps {
   onDeleteMember: (id: number) => Promise<void> | void;
   onExportJson: () => void;
   onImportJsonFile: (file: File) => void;
+  onOpenDirectoryManager?: () => void;
   statusBanner?: { type: 'success' | 'error'; message: string } | null;
 }
 
@@ -67,6 +68,7 @@ export const LibraryPanel: React.FC<LibraryPanelProps> = ({
   onDeleteMember,
   onExportJson,
   onImportJsonFile,
+  onOpenDirectoryManager,
   statusBanner,
 }) => {
   const [activeTab, setActiveTab] = useState<LibraryTab>('snapshots');
@@ -182,6 +184,18 @@ export const LibraryPanel: React.FC<LibraryPanelProps> = ({
           <span>Danh bạ ({members.length})</span>
         </button>
       </div>
+
+      {onOpenDirectoryManager && (
+        <button
+          type="button"
+          data-testid="library-open-directory-manager-btn"
+          onClick={onOpenDirectoryManager}
+          className="w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-md bg-[#242629] hover:bg-[#2a2d32] border border-[#3f4144] text-emerald-400 font-semibold text-[11px] transition-colors cursor-pointer"
+        >
+          <BookUser className="w-3.5 h-3.5" />
+          <span>Quản lý danh bạ</span>
+        </button>
+      )}
 
       {statusBanner && (
         <div

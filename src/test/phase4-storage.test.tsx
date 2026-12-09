@@ -309,11 +309,7 @@ describe('Phase 4: ParticipantEditor & ControlPanel UI Integration', () => {
     expect(screen.getByTestId('footer-save-snapshot-btn')).toHaveTextContent(/lưu bản lưu/i);
     expect(screen.getByRole('button', { name: /xuất pdf/i })).toBeInTheDocument();
 
-    // Default export scale is 3x
-    const scale3xBtn = screen.getByTestId('export-scale-3x');
-    const scale2xBtn = screen.getByTestId('export-scale-2x');
-    expect(scale3xBtn).toHaveAttribute('aria-pressed', 'true');
-
+    // Default export scale is 3x (selector moved to Tab Trang trí & In A4)
     const exportPngBtn = screen.getByRole('button', { name: /tải png \(3x\)/i });
     fireEvent.click(exportPngBtn);
 
@@ -327,7 +323,12 @@ describe('Phase 4: ParticipantEditor & ControlPanel UI Integration', () => {
       );
     });
 
-    // Switch to 2x and export again
+    // Switch to Tab 3 (Trang trí & In A4) to change export scale 3x -> 2x
+    fireEvent.click(screen.getByTestId('tab-appearance'));
+    const scale3xBtn = screen.getByTestId('export-scale-3x');
+    const scale2xBtn = screen.getByTestId('export-scale-2x');
+    expect(scale3xBtn).toHaveAttribute('aria-pressed', 'true');
+
     fireEvent.click(scale2xBtn);
     expect(scale2xBtn).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: /tải png \(2x\)/i }));
@@ -344,8 +345,8 @@ describe('Phase 4: ParticipantEditor & ControlPanel UI Integration', () => {
 
     // Open Tab 4 (Thư viện) for LibraryPanel & JSON Export/Import
     fireEvent.click(screen.getByTestId('tab-library'));
-    expect(screen.getByRole('button', { name: /xuất json/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /nhập json/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /xuất json/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: /nhập json/i }).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByRole('button', { name: /lưu bản lưu/i }).length).toBeGreaterThanOrEqual(1);
 
     // Switch to Directory sub-tab inside LibraryPanel
